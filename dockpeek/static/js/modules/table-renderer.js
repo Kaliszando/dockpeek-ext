@@ -2,6 +2,7 @@ import * as CellRenderer from './cell-renderer.js';
 import { renderStatus } from './status-renderer.js';
 import { updateColumnVisibility, updateFirstAndLastVisibleColumns } from './column-visibility.js';
 import { updateTableOrder } from './column-order.js';
+import * as ResourceMonitoring from './resource-monitoring.js';
 
 
 export class TableRenderer {
@@ -11,10 +12,11 @@ export class TableRenderer {
   }
 
   render(containers) {
+    ResourceMonitoring.prepareForRender();
     this.body.innerHTML = '';
 
     if (!containers.length) {
-      this.body.innerHTML = `<tr><td colspan="10" class="text-center py-8 text-gray-500">No containers found matching your criteria.</td></tr>`;
+      this.body.innerHTML = `<tr><td colspan="11" class="text-center py-8 text-gray-500">No containers found matching your criteria.</td></tr>`;
       return;
     }
 
@@ -26,16 +28,32 @@ export class TableRenderer {
     for (const container of containers) {
       const row = this._renderRow(container, hasAnyTraefikRoutes);
       fragment.appendChild(row);
+
+      if (ResourceMonitoring.isContainerExpanded(container)) {
+        const expansionRow = ResourceMonitoring.createExpansionRow(container);
+        if (expansionRow) fragment.appendChild(expansionRow);
+      }
     }
 
     this.body.appendChild(fragment);
     updateTableOrder();
     updateColumnVisibility();
     updateFirstAndLastVisibleColumns();
+    ResourceMonitoring.attachTable();
   }
 
   _renderRow(container, hasAnyTraefikRoutes) {
     const clone = this.template.content.cloneNode(true);
+    const row = clone.querySelector('tr');
+    const containerKey = ResourceMonitoring.getContainerKey(container);
+    if (row) {
+      row.dataset.containerKey = containerKey;
+      row.dataset.server = container.server || '';
+      row.dataset.containerName = container.name || '';
+      const expanded = ResourceMonitoring.isContainerExpanded(container);
+      row.classList.toggle('is-expanded', expanded);
+      row.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    }
 
     const nameCell = clone.querySelector('[data-content="name"]');
     nameCell.classList.add('table-cell-name');
@@ -70,6 +88,10 @@ export class TableRenderer {
     const portsCell = clone.querySelector('[data-content="ports"]');
     portsCell.classList.add('table-cell-ports');
     CellRenderer.renderPorts(container, portsCell);
+
+    const ramCell = clone.querySelector('[data-content="ram"]');
+    ramCell.classList.add('table-cell-ram');
+    ResourceMonitoring.renderRamCell(container, ramCell);
 
     const actionsCell = clone.querySelector('[data-content="actions"]');
     actionsCell.classList.add('table-cell-actions');

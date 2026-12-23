@@ -7,7 +7,16 @@
   <meta name="api-prefix" content="{{ request.script_root }}">
   <title>Dockpeek</title>
   <link href="{{ url_for('static', filename='css/tailwindcss.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/resource-monitoring.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='vendor/uplot/uPlot.min.css') }}" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/logo.svg') }}">
+  <script type="importmap">
+    {
+      "imports": {
+        "uplot": "{{ url_for('static', filename='vendor/uplot/uPlot.esm.js') }}"
+      }
+    }
+  </script>
 </head>
 
 <body class="p-6 dark-mode">
@@ -152,6 +161,17 @@
                 </label>
               </div>
 
+              <div class="column-menu-item draggable" data-column="ram">
+                <div class="drag-handle">⋮⋮</div>
+                <label for="toggle-ram">
+                  <span>RAM usage</span>
+                  <div class="toggle-switch">
+                    <input type="checkbox" id="toggle-ram" checked>
+                    <span class="slider"></span>
+                  </div>
+                </label>
+              </div>
+
               <div class="column-menu-item draggable" data-column="actions">
                 <div class="drag-handle">⋮⋮</div>
                 <label for="toggle-actions">
@@ -259,6 +279,11 @@
               class="table-cell-ports py-3 px-4 text-left text-sm font-semibold text-gray-700 border-b border-gray-200 sortable-header"
               data-sort-column="ports">
               Ports
+            </th>
+            <th
+              class="table-cell-ram py-3 px-4 text-left text-sm font-semibold text-gray-700 border-b border-gray-200 sortable-header"
+              data-sort-column="ram">
+              RAM usage
             </th>
             <th
               class="table-cell-actions actions-column py-3 px-4 text-left text-sm font-semibold text-gray-700 border-b border-gray-200">
@@ -388,7 +413,7 @@
   </div>
 
   <template id="container-row-template">
-    <tr class="single-row-template">
+    <tr class="single-row-template container-data-row">
       <td class="py-3 px-4 border-b border-gray-200 font-medium container-name-cell" data-content="name">
         <div class="container-name-wrapper inline-block items-center space-x-2">
           <div class="name-wrapper">
@@ -402,6 +427,8 @@
         <span data-content="server-name"></span>
       </td>
       <td class="py-3 px-4 border-b border-gray-200" data-content="ports">
+      </td>
+      <td class="py-3 px-4 border-b border-gray-200 table-cell-ram" data-content="ram">
       </td>
       <td class="py-3 px-4 border-b border-gray-200 table-cell-actions" data-content="actions">
       </td>

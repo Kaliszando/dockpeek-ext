@@ -4,6 +4,8 @@ import { renderTable } from '../app.js';
 import { handlePruneImages, initPruneInfo } from './prune.js';
 import { updateContainerStats } from './container-stats.js';
 import { escapeHtml } from './sanitize.js';
+import { getContainerKey } from './resource-model.js';
+import { getLatestMetricValue } from './resource-store.js';
 
 export function getCachedServerStatus() {
   const cache = state.serverStatusCache;
@@ -303,6 +305,20 @@ export function updateDisplay() {
   workingData.sort((a, b) => {
     let valA = a[state.currentSortColumn];
     let valB = b[state.currentSortColumn];
+
+    if (state.currentSortColumn === "ram") {
+      const aValue = getLatestMetricValue(getContainerKey(a), 'memory.usageBytes');
+      const bValue = getLatestMetricValue(getContainerKey(b), 'memory.usageBytes');
+      const aMissing = typeof aValue !== 'number' || !Number.isFinite(aValue);
+      const bMissing = typeof bValue !== 'number' || !Number.isFinite(bValue);
+
+      if (aMissing && bMissing) return 0;
+      if (aMissing) return 1;
+      if (bMissing) return -1;
+      if (aValue < bValue) return state.currentSortDirection === "asc" ? -1 : 1;
+      if (aValue > bValue) return state.currentSortDirection === "asc" ? 1 : -1;
+      return 0;
+    }
 
     if (state.currentSortColumn === "status") {
       const statusOrder = {

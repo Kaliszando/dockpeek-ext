@@ -6,6 +6,8 @@ import * as ColumnOrder from './column-order.js';
 import { handlePruneImages, initPruneInfo } from './prune.js';
 import { state } from './state.js';
 import { logsViewer } from './logs-viewer.js';
+import { handleResourcePanelClick, toggleRowExpansion } from './resource-monitoring.js';
+import { getContainerKey } from './resource-model.js';
 
 
 export function initEventListeners() {
@@ -76,7 +78,14 @@ export function initEventListeners() {
   document.querySelectorAll(".sortable-header").forEach((header) => {
     header.addEventListener("click", () => {
       const column = header.dataset.sortColumn;
-      if (column === state.currentSortColumn) {
+      if (column === "ram") {
+        if (column === state.currentSortColumn) {
+          state.currentSortDirection = state.currentSortDirection === "asc" ? "desc" : "asc";
+        } else {
+          state.currentSortColumn = "ram";
+          state.currentSortDirection = "desc";
+        }
+      } else if (column === state.currentSortColumn) {
         state.currentSortDirection = state.currentSortDirection === "asc" ? "desc" : "asc";
       } else {
         state.currentSortColumn = column;
@@ -104,6 +113,11 @@ export function initEventListeners() {
         lifecycleButton.dataset.server,
         lifecycleButton.dataset.containerId
       );
+      return;
+    }
+
+    if (handleResourcePanelClick(e.target)) {
+      e.preventDefault();
       return;
     }
 
@@ -152,6 +166,23 @@ export function initEventListeners() {
       const stack = e.target.dataset.stack;
       const server = e.target.dataset.server;
       filterByStackAndServer(stack, server);
+      return;
+    }
+
+    const interactive = e.target.closest(
+      'a, button, input, select, textarea, label, [data-lifecycle-action], .logs-button, .update-available-indicator, .tag-badge, .stack-link'
+    );
+    if (interactive) return;
+
+    const row = e.target.closest('.container-data-row');
+    if (row) {
+      const container = state.allContainersData.find(
+        item => getContainerKey(item) === row.dataset.containerKey
+      );
+      if (container) {
+        e.preventDefault();
+        toggleRowExpansion(container, row);
+      }
     }
   });
 
@@ -167,7 +198,7 @@ export function initEventListeners() {
         }
       });
 
-      state.columnOrder.splice(0, state.columnOrder.length, 'name', 'stack', 'server', 'ports', 'actions', 'traefik', 'image', 'tags', 'logs', 'status');
+      state.columnOrder.splice(0, state.columnOrder.length, 'name', 'stack', 'server', 'ports', 'ram', 'actions', 'traefik', 'image', 'tags', 'logs', 'status');
       ColumnOrder.reorderMenuItems()
       ColumnOrder.save()
       ColumnOrder.updateTableOrder()

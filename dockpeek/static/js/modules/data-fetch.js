@@ -6,6 +6,7 @@ import { updateDisplay, setupServerUI, toggleClearButton, clearSearch, updateUpd
 import { showConfirmationModal, showUpdatesModal, showNoUpdatesModal, showProgressModal, updateProgressModal, hideProgressModal, showUpdateInProgressModal, hideUpdateInProgressModal } from './modals.js';
 import { setCachedServerStatus } from './filters.js';
 import { escapeHtml } from './sanitize.js';
+import { captureCurrentContainers } from './resource-store.js';
 
 let fetchController = null;
 let isFetching = false;
@@ -77,6 +78,7 @@ export async function fetchContainerData() {
     state.isDataLoaded = true;
     document.getElementById('check-updates-button').disabled = false;
 
+    captureCurrentContainers();
     handleServerFilterReset();
     setupServerUI();
     toggleClearButton();

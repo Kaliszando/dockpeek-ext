@@ -52,7 +52,13 @@ export function updateFirstAndLastVisibleColumns() {
   }
 
   rows.forEach(row => {
-    if (firstIndex !== -1) row.children[firstIndex].classList.add('first-visible');
-    if (lastIndex !== -1) row.children[lastIndex].classList.add('last-visible');
+    // Expansion rows span the table and do not participate in column chrome.
+    if (row.classList.contains('resource-expansion-row')) return;
+    if (firstIndex !== -1 && row.children[firstIndex]) {
+      row.children[firstIndex].classList.add('first-visible');
+    }
+    if (lastIndex !== -1 && row.children[lastIndex]) {
+      row.children[lastIndex].classList.add('last-visible');
+    }
   });
 }

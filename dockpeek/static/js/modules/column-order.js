@@ -38,7 +38,7 @@ export function load() {
   }
 
   // Merge in columns added in newer versions, keeping any saved order.
-  const defaults = ['name', 'stack', 'server', 'ports', 'actions', 'traefik', 'image', 'tags', 'logs', 'status'];
+  const defaults = ['name', 'stack', 'server', 'ports', 'ram', 'actions', 'traefik', 'image', 'tags', 'logs', 'status'];
   defaults.forEach((column, index) => {
     if (!state.columnOrder.includes(column)) {
       const nextColumn = defaults.slice(index + 1).find(item => state.columnOrder.includes(item));

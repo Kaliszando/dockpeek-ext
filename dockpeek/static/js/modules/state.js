@@ -15,7 +15,7 @@ export const state = {
   isDataLoaded: false,
   isCheckingForUpdates: false,
   updateCheckController: null,
-  columnOrder: ['name', 'stack', 'server', 'ports', 'actions', 'traefik', 'image', 'tags', 'logs', 'status'],
+  columnOrder: ['name', 'stack', 'server', 'ports', 'ram', 'actions', 'traefik', 'image', 'tags', 'logs', 'status'],
   columnVisibility: {
     name: true,
     server: true,
@@ -24,6 +24,7 @@ export const state = {
     tags: true,
     status: true,
     ports: true,
+    ram: true,
     actions: true,
     traefik: true,
     logs: true
