@@ -1,4 +1,4 @@
-import UPlot from "uplot";
+import UPlot from '../../vendor/uplot/uPlot.esm.js';
 import { formatAxisTime, formatClockTime } from './resource-format.js';
 
 const EXPANDED_CHART_HEIGHT = 128;
