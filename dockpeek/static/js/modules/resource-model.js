@@ -56,7 +56,7 @@ function normalizeMemory(source, container) {
   let usagePercent = firstNumber([
     memory.usagePercent,
     memory.usage_percent
-  ], { max: 100 });
+  ]);
 
   if (usagePercent === null && usageBytes !== null && limitBytes !== null && limitBytes > 0) {
     usagePercent = (usageBytes / limitBytes) * 100;
@@ -78,7 +78,7 @@ function normalizeCpu(source, container) {
     typeof source?.cpuUsagePercent === 'number' ? source.cpuUsagePercent : null,
     container.cpu_percent,
     container.cpuUsagePercent
-  ], { max: 100 });
+  ]);
 
   return { usagePercent };
 }

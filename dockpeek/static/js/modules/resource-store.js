@@ -1,4 +1,5 @@
 import { state } from './state.js';
+import { apiUrl } from './config.js';
 import {
   DEFAULT_TIME_RANGE,
   TIME_RANGES,
@@ -13,12 +14,6 @@ import {
   getMetricValue,
   hasAnyMetricValue
 } from './resource-model.js';
-// TEMPORARY MOCK HOOK: remove this import together with resource-mock.js when backend metrics land.
-import {
-  MOCK_RESOURCE_METRICS_ENABLED,
-  createMockResourceMetrics,
-  resetMockResourceState
-} from './resource-mock.js';
 
 /**
  * Shared global UI state. Charts and panels never own a private time range.
@@ -33,6 +28,8 @@ const attemptedContainers = new Set();
 const metricErrors = new Map();
 const listeners = new Set();
 let sampleTimer = null;
+let metricsFetchController = null;
+let metricsFetchInFlight = false;
 
 function notify(event) {
   listeners.forEach(listener => {
@@ -134,26 +131,10 @@ function pruneAllHistories(now) {
   }
 }
 
-export function containsRealMetricValues(container) {
-  if (!container) return false;
-  if (container.resource_metrics || container.resourceMetrics || container.metrics) return true;
-  const keys = [
-    'memory_usage_bytes', 'memoryUsageBytes',
-    'memory_limit_bytes', 'memoryLimitBytes',
-    'cpu_percent', 'cpuUsagePercent',
-    'network_rx_bytes_per_second', 'networkRxBytesPerSecond',
-    'network_tx_bytes_per_second', 'networkTxBytesPerSecond',
-    'disk_read_bytes_per_second', 'diskReadBytesPerSecond',
-    'disk_write_bytes_per_second', 'diskWriteBytesPerSecond'
-  ];
-  return keys.some(key => container[key] !== undefined && container[key] !== null);
-}
-
 export function captureContainers(containers, now = Date.now()) {
   if (!Array.isArray(containers)) return;
 
-  for (let index = 0; index < containers.length; index += 1) {
-    const container = containers[index];
+  for (const container of containers) {
     const containerId = getContainerKey(container);
     if (!containerId) continue;
 
@@ -161,27 +142,13 @@ export function captureContainers(containers, now = Date.now()) {
 
     let normalized;
     try {
-      // TEMPORARY MOCK HOOK: replace this ternary with normalizeContainerMetrics(container, now)
-      // (or the real metrics source) when backend collection is wired up.
-      // Real resource_metrics payloads always win so future backend data is not overridden.
-      const useMock = MOCK_RESOURCE_METRICS_ENABLED && !containsRealMetricValues(container);
-      const metricSource = useMock
-        ? {
-            ...container,
-            resource_metrics: createMockResourceMetrics(container, index, now)
-          }
-        : container;
-      normalized = normalizeContainerMetrics(metricSource, now);
+      normalized = normalizeContainerMetrics(container, now);
     } catch (error) {
       metricErrors.set(containerId, {
         message: error?.message || 'Unable to normalize metrics',
         timestamp: now,
         fields: null
       });
-      continue;
-    }
-
-    if (!hasAnyMetricValue(normalized)) {
       continue;
     }
 
@@ -199,6 +166,10 @@ export function captureContainers(containers, now = Date.now()) {
           metricErrors.delete(containerId);
         }
       }
+    }
+
+    if (!hasAnyMetricValue(normalized)) {
+      continue;
     }
 
     let history = histories.get(containerId);
@@ -227,10 +198,6 @@ export function captureContainers(containers, now = Date.now()) {
   notify({ type: 'sample', timestamp: now });
 }
 
-export function captureCurrentContainers(now = Date.now()) {
-  captureContainers(state.allContainersData, now);
-}
-
 export function reportMetricError(containerId, message, fields = null) {
   if (!containerId) return;
   metricErrors.set(containerId, {
@@ -244,6 +211,26 @@ export function reportMetricError(containerId, message, fields = null) {
 export function clearMetricError(containerId) {
   if (metricErrors.delete(containerId)) {
     notify({ type: 'error', containerId });
+  }
+}
+
+function reportAllMetricErrors(message) {
+  const timestamp = Date.now();
+  let changed = false;
+
+  for (const container of state.allContainersData) {
+    const containerId = getContainerKey(container);
+    if (!containerId) continue;
+    metricErrors.set(containerId, {
+      message: message || 'Unable to load metrics',
+      timestamp,
+      fields: null
+    });
+    changed = true;
+  }
+
+  if (changed) {
+    notify({ type: 'error' });
   }
 }
 
@@ -382,11 +369,51 @@ export function getLatestMetricValue(containerId, metricKey) {
   return lastSample ? getMetricValue(lastSample, metricKey) : null;
 }
 
+async function fetchResourceMetrics() {
+  if (metricsFetchInFlight) return;
+
+  metricsFetchInFlight = true;
+  const controller = new AbortController();
+  metricsFetchController = controller;
+
+  try {
+    const response = await fetch(apiUrl('/resource-metrics'), {
+      signal: controller.signal,
+      cache: 'no-store',
+      headers: { Accept: 'application/json' }
+    });
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    const payload = await response.json();
+    if (!payload || !Array.isArray(payload.containers)) {
+      throw new Error('Invalid resource metrics response');
+    }
+
+    // A successful poll replaces any previous transport error state before
+    // capturing the new sample set.
+    metricErrors.clear();
+    captureContainers(payload.containers, Date.now());
+  } catch (error) {
+    if (error.name === 'AbortError') return;
+    console.error('Resource metrics fetch failed:', error);
+    reportAllMetricErrors(error?.message
+      ? `Unable to load metrics: ${error.message}`
+      : 'Unable to load metrics');
+  } finally {
+    if (metricsFetchController === controller) {
+      metricsFetchController = null;
+      metricsFetchInFlight = false;
+    }
+  }
+}
+
 export function startResourceSampling() {
   if (sampleTimer) return;
-  captureCurrentContainers();
+  fetchResourceMetrics();
   sampleTimer = setInterval(() => {
-    captureCurrentContainers();
+    fetchResourceMetrics();
   }, SAMPLE_INTERVAL_MS);
 }
 
@@ -395,6 +422,11 @@ export function stopResourceSampling() {
     clearInterval(sampleTimer);
     sampleTimer = null;
   }
+  if (metricsFetchController) {
+    metricsFetchController.abort();
+    metricsFetchController = null;
+  }
+  metricsFetchInFlight = false;
 }
 
 export function resetResourceStoreForTests() {
@@ -405,5 +437,4 @@ export function resetResourceStoreForTests() {
   resourceState.expandedContainers.clear();
   listeners.clear();
   stopResourceSampling();
-  resetMockResourceState();
 }

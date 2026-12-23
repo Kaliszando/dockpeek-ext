@@ -7,6 +7,7 @@ from flask import Blueprint, render_template, jsonify, request, current_app, mak
 from flask_login import login_required, current_user
 
 from .get_data import get_all_data
+from .resource_metrics import collect_resource_metrics
 from .update_manager import update_container
 from .docker_utils import discover_docker_clients, create_streaming_client, DockerClientFactory, get_container_status_with_exit_code
 from .update import update_checker
@@ -53,6 +54,11 @@ def get_registry_templates():
 @conditional_login_required
 def data():
     return jsonify(get_all_data())
+
+@main_bp.route("/resource-metrics")
+@conditional_login_required
+def resource_metrics():
+    return jsonify(collect_resource_metrics())
 
 @main_bp.route("/check-updates", methods=["POST"])
 @conditional_login_required

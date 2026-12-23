@@ -34,9 +34,15 @@ git tag v1.7.3-ext.1.0.0
 git push origin main --tags
 ```
 
-## Planned additions
+## Resource monitoring
 
-- RAM usage charts
+The **RAM** column and the expandable **Resources** panel read live container stats from the backend (`/resource-metrics`), sampled every 5 seconds:
+
+- Memory usage/limit with a RAM sparkline
+- CPU, memory, network RX/TX, and disk read/write cards
+- CPU, network, and disk I/O charts with a shared time range selector
+
+History is kept in the browser for up to 60 minutes (720 samples max). CPU, network, and disk rates need two samples, so those values appear after the second poll. Unsupported or unavailable values stay `N/A` instead of being replaced with zero.
 
 ## Usage
 
@@ -47,3 +53,17 @@ image: ghcr.io/kaliszando/dockpeek-ext:1.7.3-ext.1.0.0
 ```
 
 Mount `/var/run/docker.sock` and expose port `3421:8000` (see the original README for setup details). Use pinned version tags on the server rather than `latest`.
+
+### Local development preview
+
+To build and run the current working tree locally without pushing an image:
+
+```bash
+docker compose -f docker-compose.dev.yml up -d --build --force-recreate
+```
+
+The dev container runs on port `3422` by default (`admin` / `admin`) and can be removed with:
+
+```bash
+docker compose -f docker-compose.dev.yml down
+```

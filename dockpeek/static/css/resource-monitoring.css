@@ -481,6 +481,12 @@ body.dark-mode .resource-chart-stage.metric-error {
   text-align: center;
 }
 
+.resource-chart-placeholder.hidden,
+.resource-chart-host.hidden,
+.resource-chart-tooltip.hidden {
+  display: none;
+}
+
 .resource-chart-tooltip {
   position: absolute;
   z-index: 5;

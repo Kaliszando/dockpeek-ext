@@ -1,0 +1,34 @@
+# Local development compose file.
+# Builds the current working tree and runs it on http://localhost:3422.
+#
+# Start/rebuild:
+#   docker compose -f docker-compose.dev.yml up -d --build --force-recreate
+#
+# Stop:
+#   docker compose -f docker-compose.dev.yml down
+#
+# Override defaults via environment variables or a local .env file, e.g.:
+#   DEV_PORT=3430 DEV_PASSWORD=secret docker compose -f docker-compose.dev.yml up -d --build
+
+services:
+  dockpeek-ext:
+    build:
+      context: .
+      args:
+        VERSION: ${VERSION:-dev}
+    image: dockpeek-ext:dev
+    container_name: dockpeek-ext-dev
+    restart: unless-stopped
+    ports:
+      - "${DEV_PORT:-3422}:8000"
+    environment:
+      - SECRET_KEY=${DEV_SECRET_KEY:-dev-insecure-secret-key}
+      - USERNAME=${DEV_USERNAME:-admin}
+      - PASSWORD=${DEV_PASSWORD:-admin}
+      - DISABLE_AUTH=${DISABLE_AUTH:-false}
+      - CONTAINER_ACTIONS_ENABLE=${CONTAINER_ACTIONS_ENABLE:-true}
+      - TRAEFIK_LABELS=${TRAEFIK_LABELS:-true}
+      - TAGS=${TAGS:-true}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
