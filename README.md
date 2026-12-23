@@ -16,11 +16,34 @@ The Traefik and Tags columns can also be hidden deployment-wide with `TRAEFIK_LA
 
 An **Actions** column (between Ports and Image) provides Start, Stop, and Restart buttons based on the container's current state. Actions are disabled by default; enable them with `CONTAINER_ACTIONS_ENABLE=true`. The Docker socket must be writable (remove `:ro`) and socket proxies must allow POST/start/stop/restart.
 
+## Versioning
+
+Fork versions follow `<upstream>-ext.<fork-semver>`, based on upstream Dockpeek `1.7.3`:
+
+- Current version: `1.7.3-ext.1.0.0` (stored in [`VERSION`](VERSION))
+- Git tags: `v1.7.3-ext.1.0.0`
+- Push to `main`: image tags `main` and `sha-<short>`
+- Push a matching version tag: image tags `1.7.3-ext.1.0.0` and `latest`
+
+To release a new version:
+
+```bash
+echo "1.7.3-ext.1.0.0" > VERSION
+git commit -am "release 1.7.3-ext.1.0.0"
+git tag v1.7.3-ext.1.0.0
+git push origin main --tags
+```
+
 ## Planned additions
 
 - RAM usage charts
-- GitHub Actions Docker image build
 
 ## Usage
 
-Run the image from this fork on a Fedora server via Docker Compose, mounting `/var/run/docker.sock` and exposing port `3420` (see the original README for setup details).
+Run the published image on a Fedora server via Docker Compose:
+
+```yaml
+image: ghcr.io/kaliszando/dockpeek-ext:1.7.3-ext.1.0.0
+```
+
+Mount `/var/run/docker.sock` and expose port `3421:8000` (see the original README for setup details). Use pinned version tags on the server rather than `latest`.
