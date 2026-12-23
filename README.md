@@ -42,6 +42,8 @@ The **RAM** column and the expandable **Resources** panel read live container st
 - CPU, memory, network RX/TX, and disk read/write cards
 - CPU, network, and disk I/O charts with a shared time range selector
 
+![Dockpeek resource monitoring panel showing the RAM column, metric cards, and RAM chart](screenshots/Screenshot_monitoring.png)
+
 History is kept in the browser for up to 60 minutes (720 samples max). CPU, network, and disk rates need two samples, so those values appear after the second poll. Unsupported or unavailable values stay `N/A` instead of being replaced with zero.
 
 ## Usage
