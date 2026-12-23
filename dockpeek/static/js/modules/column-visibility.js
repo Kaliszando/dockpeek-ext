@@ -19,6 +19,11 @@ export function updateColumnVisibility() {
     el.classList.toggle('column-hidden', !state.columnVisibility.tags || !hasTags);
   });
 
+  const actionsEnabled = window.containerActionsEnabled === true;
+  document.querySelectorAll('.actions-column, .table-cell-actions').forEach(el => {
+    el.classList.toggle('hidden', !actionsEnabled);
+  });
+
   updateFirstAndLastVisibleColumns();
 }
 

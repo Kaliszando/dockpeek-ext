@@ -14,7 +14,7 @@ export class TableRenderer {
     this.body.innerHTML = '';
 
     if (!containers.length) {
-      this.body.innerHTML = `<tr><td colspan="9" class="text-center py-8 text-gray-500">No containers found matching your criteria.</td></tr>`;
+      this.body.innerHTML = `<tr><td colspan="10" class="text-center py-8 text-gray-500">No containers found matching your criteria.</td></tr>`;
       return;
     }
 
@@ -70,6 +70,10 @@ export class TableRenderer {
     const portsCell = clone.querySelector('[data-content="ports"]');
     portsCell.classList.add('table-cell-ports');
     CellRenderer.renderPorts(container, portsCell);
+
+    const actionsCell = clone.querySelector('[data-content="actions"]');
+    actionsCell.classList.add('table-cell-actions');
+    CellRenderer.renderLifecycleActions(container, actionsCell);
 
     const traefikCell = clone.querySelector('[data-content="traefik-routes"]');
     traefikCell.classList.add('table-cell-traefik');

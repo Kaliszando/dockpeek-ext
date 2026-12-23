@@ -152,6 +152,17 @@
                 </label>
               </div>
 
+              <div class="column-menu-item draggable" data-column="actions">
+                <div class="drag-handle">⋮⋮</div>
+                <label for="toggle-actions">
+                  <span>Actions</span>
+                  <div class="toggle-switch">
+                    <input type="checkbox" id="toggle-actions" checked>
+                    <span class="slider"></span>
+                  </div>
+                </label>
+              </div>
+
               <div class="column-menu-item draggable" data-column="traefik">
                 <div class="drag-handle">⋮⋮</div>
                 <label for="toggle-traefik">
@@ -248,6 +259,10 @@
               class="table-cell-ports py-3 px-4 text-left text-sm font-semibold text-gray-700 border-b border-gray-200 sortable-header"
               data-sort-column="ports">
               Ports
+            </th>
+            <th
+              class="table-cell-actions actions-column py-3 px-4 text-left text-sm font-semibold text-gray-700 border-b border-gray-200">
+              Actions
             </th>
             <th
               class="traefik-column table-cell-traefik py-3 px-4 text-left text-sm font-semibold text-gray-700 border-b border-gray-200 sortable-header traefik-column"
@@ -387,6 +402,8 @@
         <span data-content="server-name"></span>
       </td>
       <td class="py-3 px-4 border-b border-gray-200" data-content="ports">
+      </td>
+      <td class="py-3 px-4 border-b border-gray-200 table-cell-actions" data-content="actions">
       </td>
       <td class="py-3 px-4 border-b border-gray-200 traefik-column" data-content="traefik-routes">
       </td>

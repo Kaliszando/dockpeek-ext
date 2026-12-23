@@ -27,7 +27,30 @@ export function save() {
 export function load() {
   const saved = localStorage.getItem('columnOrder');
   if (saved) {
-    state.columnOrder.splice(0, state.columnOrder.length, ...JSON.parse(saved));
+    try {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed)) {
+        state.columnOrder.splice(0, state.columnOrder.length, ...parsed);
+      }
+    } catch (error) {
+      console.warn('Failed to load saved column order:', error);
+    }
+  }
+
+  // Merge in columns added in newer versions, keeping any saved order.
+  const defaults = ['name', 'stack', 'server', 'ports', 'actions', 'traefik', 'image', 'tags', 'logs', 'status'];
+  defaults.forEach((column, index) => {
+    if (!state.columnOrder.includes(column)) {
+      const nextColumn = defaults.slice(index + 1).find(item => state.columnOrder.includes(item));
+      const insertAt = nextColumn ? state.columnOrder.indexOf(nextColumn) : state.columnOrder.length;
+      state.columnOrder.splice(insertAt, 0, column);
+    }
+  });
+
+  for (let i = state.columnOrder.length - 1; i >= 0; i--) {
+    if (!defaults.includes(state.columnOrder[i])) {
+      state.columnOrder.splice(i, 1);
+    }
   }
 }
 
